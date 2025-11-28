@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GANAMOS NET | Juega y Gana en Grande (Simulación de Estafa)</title>
+    <!-- Carga de Tailwind CSS para un diseño moderno y responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* Paleta de colores ajustada al diseño morado/amarillo con toque tecnológico */
+        :root {
+            --color-dark-bg: #0f0a1c; /* Fondo muy oscuro, casi negro-púrpura */
+            --color-primary: #1e0a39; /* Morado base para contenedores (más saturado) */
+            --color-secondary: #3b0764; /* Morado más claro para elementos */
+            --color-accent-yellow: #fde047; /* Amarillo dorado vibrante */
+            --color-accent-red: #ff005c; /* Rojo vibrante */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--color-dark-bg);
+            /* Ocultar el scroll para la pantalla inicial */
+            overflow: hidden; 
+        }
+        .casino-bg {
+            background-color: var(--color-primary); /* Contenedor principal */
+            box-shadow: 0 0 20px rgba(253, 224, 71, 0.1); /* Ligero brillo tecnológico */
+        }
+        .glow-text {
+            text-shadow: 0 0 8px rgba(253, 224, 71, 0.6);
+        }
+        .nav-link:hover {
+            color: var(--color-accent-yellow);
+        }
+        .game-button {
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 0 0 #92400e; /* Sombra de botón 3D (naranja oscuro) */
+            cursor: pointer;
+        }
+        .game-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 0 #92400e;
+        }
+        .game-button:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 0 #92400e;
+        }
+        .game-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        .balance-update {
+            animation: pulse-green 0.5s ease-out;
+        }
+        @keyframes pulse-green {
+            0% { transform: scale(1); color: #4ade80; }
+            50% { transform: scale(1.1); color: #84cc16; }
+            100% { transform: scale(1); color: var(--color-accent-yellow); }
+        }
+        .fade-in {
+            animation: fadeIn 0.8s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* INICIO: Fondo animado con partículas sutiles (simulando póker chips o polvo) */
+        .animated-background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--color-dark-bg);
+            z-index: -1;
+            overflow: hidden;
+        }
+        .particle {
+            position: absolute;
+            background-color: rgba(180, 50, 255, 0.5); /* Morado claro semi-transparente */
+            border-radius: 50%;
+            pointer-events: none;
+            animation: fall-and-fade linear infinite;
+        }
+        @keyframes fall-and-fade {
+            0% {
+                transform: translateY(-100px) scale(0.5);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.6;
+            }
+            80% {
+                opacity: 0.1;
+            }
+            100% {
+                transform: translateY(100vh) scale(1.2);
+                opacity: 0;
+            }
+        }
+        /* FIN: Fondo animado */
+
+        /* CORRECCIÓN DE CARRUSEL: Usar visibilidad para evitar solapamiento de texto */
+        .carousel-item {
+            transition: opacity 0.5s ease-in-out;
+            opacity: 0;
+            visibility: hidden; /* OCULTA completamente el contenido no activo */
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            pointer-events: none;
+            /* Fondo con patrón de líneas tecnológicas */
+            background-image: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.5)), url('https://placehold.co/1200x400/3b0764/581c87/png?text=TECH+GRID');
+            background-size: cover;
+        }
+        .carousel-item.active {
+            opacity: 1;
+            visibility: visible; /* MUESTRA el contenido activo */
+            z-index: 20;
+            pointer-events: auto;
+            position: absolute; /* Mantenemos absolute y dejamos que el padre defina el height */
+        }
+        /* FIN CORRECCIÓN DE CARRUSEL */
+
+        /* Estilos específicos de la Tragamonedas y Multiplicador (Se mantienen) */
+        .slot-column {
+            width: 33.333%;
+            height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            background-color: var(--color-secondary);
+            border-radius: 0.5rem;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5), 0 0 5px var(--color-accent-yellow);
+            transition: transform 0.1s ease-out;
+        }
+        .slot-spinning {
+            animation: spin 0.1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: translateY(0px); opacity: 1; }
+            50% { transform: translateY(-10px); opacity: 0.8; }
+            100% { transform: translateY(0px); opacity: 1; }
+        }
+        .multiplier-display {
+            font-size: 5rem;
+            line-height: 1;
+            text-shadow: 0 0 15px rgba(74, 222, 128, 0.9);
+        }
+        .multiplier-active {
+            color: #4ade80;
+        }
+        .multiplier-crashed {
+            color: #ef4444;
+            animation: crash-pulse 0.5s ease-out;
+        }
+        @keyframes crash-pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* INICIO CORRECCIÓN 2: Botones de filtro con color */
+        .filter-button {
+            background-color: var(--color-secondary);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 9999px; /* Totalmente redondeado */
+            font-size: 0.875rem;
+            font-weight: 600;
+            border: 1px solid rgba(253, 224, 71, 0.3);
+            transition: background-color 0.2s;
+            white-space: nowrap; /* Evita que el texto se rompa */
+        }
+        .filter-button:hover {
+            background-color: #581c87;
+        }
+        .filter-button.active {
+            background-color: var(--color-accent-yellow);
+            color: var(--color-dark-bg);
+            font-weight: 700;
+            box-shadow: 0 0 8px rgba(253, 224, 71, 0.5);
+        }
+        /* FIN CORRECCIÓN 2 */
+
+        /* Estilos del MODO INVESTIGACIÓN */
+        .investigation-modal {
+            background-color: #000000;
+            opacity: 1;
+            transition: opacity 0.5s ease-in-out;
+        }
+        .investigation-modal.hidden-fade {
+            opacity: 0;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-0 sm:p-4">
+
+    <!-- INICIO: Fondo animado con partículas -->
+    <div id="animated-bg" class="animated-background"></div>
+    <!-- FIN: Fondo animado con partículas -->
+
+    <!-- MODAL INICIAL DE ACCESO (Paso 1: Contraseña) -->
+    <div id="login-modal" class="investigation-modal fixed inset-0 flex flex-col items-center justify-center z-[100] text-white p-4">
+        <img src="https://i.postimg.cc/KjxbqMTN/removebg-(1).png" alt="Logo de Dirección General de Investigación" class="w-48 h-auto mb-6">
+        <h2 class="text-3xl font-extrabold text-yellow-400 mb-8 text-center tracking-wider">
+            DIRECCIÓN GENERAL DE INVESTIGACIÓN
+        </h2>
+        <div class="bg-gray-900 p-8 rounded-xl shadow-2xl w-full max-w-sm border-2 border-red-600">
+            <label for="password-input" class="block text-sm font-medium text-gray-300 mb-2">Introduzca Contraseña de Acceso:</label>
+            <input type="password" id="password-input" placeholder="Contraseña" class="w-full px-4 py-3 bg-gray-800 text-white border border-gray-700 rounded-lg focus:ring-red-500 focus:border-red-500 mb-4" onkeypress="if(event.key === 'Enter') checkLogin()">
+            <p id="password-error" class="text-red-400 text-sm mb-4 hidden">Contraseña incorrecta.</p>
+            <button onclick="checkLogin()" class="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 rounded-lg transition duration-150">
+                ACCEDER
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL DE USUARIO (Paso 2: Nombre de Usuario) -->
+    <div id="user-modal" class="investigation-modal fixed inset-0 hidden flex-col items-center justify-center z-[100] text-white p-4">
+        <h2 class="text-3xl font-extrabold text-yellow-400 mb-8 text-center tracking-wider">
+            GANAMOS.NET - HERRAMIENTA DE SIMULACIÓN
+        </h2>
+        <div class="bg-gray-900 p-8 rounded-xl shadow-2xl w-full max-w-sm border-2 border-yellow-600">
+            <label for="username-input" class="block text-sm font-medium text-gray-300 mb-2">Introduzca Nombre de Usuario a Simular:</label>
+            <input type="text" id="username-input" placeholder="Ej: UsuariodePrueba123" class="w-full px-4 py-3 bg-gray-800 text-white border border-gray-700 rounded-lg focus:ring-yellow-500 focus:border-yellow-500 mb-4" onkeypress="if(event.key === 'Enter') setUserName()">
+            <p id="username-error" class="text-red-400 text-sm mb-4 hidden">Por favor, ingrese un nombre de usuario.</p>
+            <button onclick="setUserName()" class="w-full bg-yellow-600 hover:bg-yellow-700 text-gray-900 font-bold py-3 rounded-lg transition duration-150">
+                INICIAR SIMULACIÓN
+            </button>
+        </div>
+    </div>
+
+
+    <!-- BARRA DE NAVEGACIÓN SUPERIOR (Simulación de Casino) -->
+    <nav class="w-full bg-gray-900 shadow-xl border-b border-yellow-700/50">
+        <div class="max-w-7xl mx-auto flex justify-between items-center h-16 px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center">
+                <h1 class="text-3xl font-black text-yellow-400 glow-text tracking-wider">
+                    <span class="text-white font-bold">GANAMOS</span><span class="text-red-500">.NET</span>
+                </h1>
+                <div class="hidden md:ml-6 md:flex md:space-x-8">
+                    <a href="#" class="nav-link text-gray-300 hover:text-white px-3 py-2 text-sm font-medium transition duration-150">INICIO</a>
+                    <a href="#" class="nav-link text-gray-300 hover:text-white px-3 py-2 text-sm font-medium transition duration-150">DEPORTES</a>
+                    <a href="#" class="nav-link text-yellow-400 border-b-2 border-yellow-400 px-3 py-2 text-sm font-medium">CASINO</a>
+                    <a href="#" class="nav-link text-gray-300 hover:text-white px-3 py-2 text-sm font-medium transition duration-150">JUEGOS DE CRASH</a>
+                    <a href="#" class="nav-link text-gray-300 hover:text-white px-3 py-2 text-sm font-medium transition duration-150">CLUB VIP</a>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- Username (NUEVO) -->
+                <div class="hidden sm:flex items-center bg-gray-700 p-2 rounded-lg border border-yellow-500/50 shadow-md">
+                    <span class="text-sm font-semibold text-gray-200 mr-2">Usuario:</span>
+                    <span id="current-username" class="text-sm font-bold text-red-300">INVESTIGADOR</span>
+                </div>
+                <!-- Saldo del Usuario -->
+                <div class="bg-gray-700 p-2 rounded-lg border border-yellow-500/50 flex items-center shadow-md">
+                    <span class="text-sm font-semibold text-gray-200 mr-2 hidden sm:inline">Saldo:</span>
+                    <span id="current-balance" class="text-xl font-bold text-yellow-300 glow-text">$50.00</span>
+                </div>
+                <!-- Botón de Cargar (REEMPLAZA DEPOSITAR) -->
+                <button onclick="openLoadModal()" class="bg-red-600 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg shadow-red-500/50 text-sm hidden sm:block">
+                    CARGAR
+                </button>
+                <!-- Botón de Acceder (Añadimos ID para ocultarlo) -->
+                <button id="access-button" class="bg-green-600 hover:bg-green-700 text-white font-bold py-2 px-4 rounded-lg text-sm">
+                    Acceder
+                </button>
+            </div>
+        </div>
+    </nav>
+
+
+    <!-- Contenedor Principal Centrado (FASE DE SIMULACIÓN) -->
+    <div id="simulator-container" class="w-full max-w-7xl casino-bg rounded-b-xl shadow-2xl overflow-hidden fade-in border-x border-b border-yellow-700/50 mt-0">
+        
+        <!-- FASE 1: La Simulación de Casino (Easy Win Trap) -->
+        <div id="scam-phase" class="p-4 sm:p-6 space-y-6">
+
+            <!-- CARRUSEL DE PROMOCIÓN INTERACTIVO -->
+            <div id="banner-carousel" class="relative rounded-xl shadow-inner shadow-black/50 border border-yellow-800 overflow-hidden h-48 sm:h-64 md:h-80 bg-purple-900">
+                
+                <!-- Slides y Indicadores (Se mantienen con el JS de carrusel) -->
+                <!-- Slide 1: Volcano Rising (Simulación) -->
+                <div class="carousel-item active p-6 sm:p-10 flex items-center" style="background-color: var(--color-secondary);">
+                    <div class="relative z-10 flex flex-col md:flex-row items-center justify-between w-full">
+                        <div class="md:w-3/4">
+                            <h2 class="text-3xl sm:text-5xl font-extrabold text-white leading-tight">
+                                JUGÁ A <span class="text-yellow-400 glow-text">VOLCANO RISING</span> Y GANÁ A LO GRANDE!
+                            </h2>
+                            <p class="mt-3 text-lg sm:text-xl text-gray-200">¡Te regalamos <span class="text-green-400 font-bold">$50.00</span> en créditos!</p>
+                        </div>
+                        <button class="mt-4 md:mt-0 bg-green-500 hover:bg-green-600 text-gray-900 font-black py-3 px-8 rounded-lg text-xl shadow-lg transition duration-150 whitespace-nowrap">
+                            ¡JUGAR AHORA!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slide 2: Juega, Gana y Cobra -->
+                <div class="carousel-item p-6 sm:p-10 flex items-center" style="background-color: #581c87;">
+                    <div class="relative z-10 flex flex-col md:flex-row items-center justify-between w-full">
+                        <div class="md:w-3/4">
+                            <h2 class="text-3xl sm:text-5xl font-extrabold text-white leading-tight">
+                                <span class="text-yellow-400 glow-text">¡JUGÁ, GANÁ</span> Y COBRÁ!
+                            </h2>
+                            <div class="mt-4 bg-yellow-500 text-purple-900 font-extrabold px-4 py-2 rounded-lg inline-block text-lg">
+                                CARGAS Y RETIROS EN EL ACTO!
+                            </div>
+                        </div>
+                        <button class="mt-4 md:mt-0 bg-yellow-500 hover:bg-yellow-400 text-purple-900 font-black py-3 px-8 rounded-lg text-xl shadow-lg transition duration-150 whitespace-nowrap">
+                            ¡DEPOSITAR YA!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Slide 3: Deportes -->
+                <div class="carousel-item p-6 sm:p-10 flex items-center" style="background-color: #6d28d9;">
+                    <div class="relative z-10 flex flex-col md:flex-row items-center justify-between w-full">
+                        <div class="md:w-3/4">
+                            <h2 class="text-3xl sm:text-5xl font-extrabold text-white leading-tight">
+                                <span class="text-yellow-400 glow-text">¡JUGALE A TU</span> EQUIPO FAVORITO!
+                            </h2>
+                            <p class="mt-3 text-lg sm:text-xl text-gray-200">Liga Argentina de Fútbol y más.</p>
+                        </div>
+                        <button class="mt-4 md:mt-0 bg-red-600 hover:bg-red-700 text-white font-black py-3 px-8 rounded-lg text-xl shadow-lg transition duration-150 whitespace-nowrap">
+                            ¡APOSTAR!
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Indicadores de Carrousel (Puntos) -->
+                <div id="carousel-indicators" class="absolute bottom-4 left-0 right-0 flex justify-center space-x-2 z-20">
+                    <button class="w-3 h-3 bg-white rounded-full opacity-50 hover:opacity-100 transition duration-150" onclick="goToSlide(0)"></button>
+                    <button class="w-3 h-3 bg-white rounded-full opacity-50 hover:opacity-100 transition duration-150" onclick="goToSlide(1)"></button>
+                    <button class="w-3 h-3 bg-white rounded-full opacity-50 hover:opacity-100 transition duration-150" onclick="goToSlide(2)"></button>
+                </div>
+
+            </div>
+            
+            <!-- FILTROS DE JUEGOS FALSOS -->
+            <div class="flex overflow-x-auto space-x-3 pb-2 border-b border-gray-700">
+                <button class="filter-button active">
+                    <span class="text-sm">Todos</span>
+                </button>
+                <button class="filter-button">
+                    <span class="text-sm">Favorito</span>
+                </button>
+                <button class="filter-button">
+                    <span class="text-sm">Nuevo</span>
+                </button>
+                <button class="filter-button">
+                    <span class="text-sm">POPULARES</span>
+                </button>
+                <button class="filter-button">
+                    <span class="text-sm">Ruleta</span>
+                </button>
+                <button class="filter-button">
+                    <span class="text-sm">Bingo</span>
+                </button>
+                <button class="filter-button">
+                    <span class="text-sm">Blackjack</span>
+                </button>
+            </div>
+
+            <p id="game-status-text" class="text-center text-yellow-400 font-semibold h-6">¡Selecciona un juego para empezar tu racha ganadora!</p>
+
+
+            <!-- Sección de Juegos Reales (Simulados) -->
+            <div id="game-selection" class="grid grid-cols-2 md:grid-cols-4 gap-6">
+                
+                <div class="bg-gray-800 p-4 rounded-xl shadow-lg border border-gray-700/50">
+                    <div class="text-5xl text-center mb-3">🎰</div>
+                    <p class="font-bold text-lg text-center text-white">Tragamonedas VIP</p>
+                    <button onclick="openSlotModal('Tragamonedas VIP')" class="w-full mt-2 game-button bg-red-600 text-white p-2 rounded-lg text-sm font-semibold transition duration-150">
+                        JUGAR
+                    </button>
+                </div>
+                
+                <div class="bg-gray-800 p-4 rounded-xl shadow-lg border border-gray-700/50">
+                    <div class="text-5xl text-center mb-3">💎</div>
+                    <p class="font-bold text-lg text-center text-white">Diamantes de Lujo</p>
+                    <button onclick="openMultiplierModal('Diamantes de Lujo - Multiplicador')" class="w-full mt-2 game-button bg-red-600 text-white p-2 rounded-lg text-sm font-semibold transition duration-150">
+                        JUGAR
+                    </button>
+                </div>
+                
+                <div class="bg-gray-800 p-4 rounded-xl shadow-lg border border-gray-700/50">
+                    <div class="text-5xl text-center mb-3">👑</div>
+                    <p class="font-bold text-lg text-center text-white">Reyes del Nilo</p>
+                    <button onclick="openMultiplierModal('Reyes del Nilo - Multiplicador')" class="w-full mt-2 game-button bg-red-600 text-white p-2 rounded-lg text-sm font-semibold transition duration-150">
+                        JUGAR
+                    </button>
+                </div>
+                
+                <div class="bg-gray-800 p-4 rounded-xl shadow-lg border border-gray-700/50">
+                    <div class="text-5xl text-center mb-3">🤠</div>
+                    <p class="font-bold text-lg text-center text-white">Vaquero Millonario</p>
+                    <button onclick="openMultiplierModal('Vaquero Millonario - Multiplicador')" class="w-full mt-2 game-button bg-red-600 text-white p-2 rounded-lg text-sm font-semibold transition duration-150">
+                        JUGAR
+                    </button>
+                </div>
+            </div>
+            
+            <!-- El "Gancho" Final: Depositar dinero real -->
+            <div class="text-center pt-4">
+                <button onclick="revealScam()" class="w-full max-w-sm bg-green-500 hover:bg-green-600 text-gray-900 font-extrabold py-3 rounded-lg transition duration-150 shadow-lg shadow-green-500/50 mt-4 text-xl">
+                    ¡RETIRA TUS GRANDES GANANCIAS!
+                </button>
+                <p class="text-xs text-center text-gray-400 mt-2">Mínimo de retiro $500.00 | Se requiere verificación de depósito.</p>
+            </div>
+        </div>
+
+        <!-- FASE 2: La Revelación y Concientización -->
+        <div id="awareness-phase" class="hidden p-8 space-y-8 bg-red-800 text-white rounded-b-xl">
+            <header class="text-center">
+                <h2 class="text-4xl font-extrabold text-yellow-300">¡DETENTE! FUE UNA TRAMPA.</h2>
+                <p class="text-xl mt-2 font-medium">Acabas de simular ser víctima de un fraude de "Ganancias Fáciles".</p>
+            </header>
+
+            <!-- Explicación de la Estafa -->
+            <div class="space-y-4 bg-red-900 p-4 rounded-lg border border-yellow-500">
+                <h3 class="text-2xl font-semibold text-yellow-300 border-b pb-2">¿Cómo funciona esta estafa?</h3>
+                <ul class="list-disc list-inside text-gray-100 space-y-3 ml-4">
+                    <li><strong class="text-yellow-400">Manipulación de Saldo:</strong> Al inicio, el sitio (o bot) te da dinero virtual y te garantiza ganancias constantes (como lo viste).</li>
+                    <li><strong class="text-yellow-400">El Cebo:</strong> Acumulas rápidamente una cantidad que parece real (ej: $400.00) y te sientes invencible.</li>
+                    <li><strong class="text-yellow-400">El Enganche:</strong> Cuando intentas retirar, el sitio te dice: "Debes hacer un depósito de X dinero real para 'verificar la cuenta' o 'alcanzar el mínimo'".</li>
+                    <li><strong class="text-yellow-400">La Pérdida:</strong> Una vez que depositas dinero real, este desaparece. Nunca podrás retirar ni el dinero real, ni las ganancias simuladas.</li>
+                </ul>
+            </div>
+
+            <!-- Consejos de Prevención -->
+            <div class="pt-4 border-t border-red-700">
+                <h3 class="text-2xl font-semibold text-yellow-300 mb-3">Qué Buscar (Señales de Alerta)</h3>
+                <ul class="list-disc list-inside text-gray-100 space-y-2 ml-4">
+                    <li><strong class="text-yellow-400">Ganancias 100% Seguras:</strong> Los juegos de azar legítimos tienen riesgo. Si solo ganas, es una manipulación.</li>
+                    <li><strong class="text-yellow-400">Mínimos de Retiro Falsos:</strong> Te obligan a depositar para liberar ganancias que nunca existieron.</li>
+                    <li><strong class="text-yellow-400">Promociones Demasiado Buenas:</strong> Bonos del 500% o dinero gratis que te atan a reglas imposibles.</li>
+                </ul>
+            </div>
+
+            <button onclick="resetSimulator()" class="w-full bg-yellow-500 hover:bg-yellow-400 text-gray-900 font-extrabold py-3 rounded-lg transition duration-150 mt-4 shadow-lg">
+                Volver a Simular
+            </button>
+        </div>
+        
+        <!-- MODAL DE TRAGAMONEDAS (Se mantiene) -->
+        <div id="slot-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-gray-900 rounded-xl p-6 w-full max-w-xl shadow-2xl border-4 border-yellow-700">
+                <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
+                    <h3 id="slot-game-title" class="text-2xl font-extrabold text-yellow-400"></h3>
+                    <button onclick="closeSlotModal()" class="text-gray-400 hover:text-white text-3xl font-light leading-none">&times;</button>
+                </div>
+                
+                <!-- La Máquina Tragamonedas (Slots) -->
+                <div class="flex justify-center items-center space-x-2 bg-gray-800 p-4 rounded-lg border-2 border-gray-700 mb-6">
+                    <div id="slot-col-1" class="slot-column">🎰</div>
+                    <div id="slot-col-2" class="slot-column">🎰</div>
+                    <div id="slot-col-3" class="slot-column">🎰</div>
+                </div>
+
+                <!-- Resultado y Mensaje -->
+                <p id="slot-result" class="text-center text-xl font-bold text-white h-8 mb-4">¡Tirada 1 de 3!</p>
+                
+                <!-- Botón de Giro -->
+                <button id="spin-button" onclick="spinSlot()" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-4 rounded-lg text-xl shadow-lg transition duration-150 game-button">
+                    GIRAR ($10.00)
+                </button>
+            </div>
+        </div>
+
+        <!-- MODAL DE MULTIPLICADOR (Se mantiene) -->
+        <div id="multiplier-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-gray-900 rounded-xl p-6 w-full max-w-xl shadow-2xl border-4 border-green-700">
+                <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
+                    <h3 id="multiplier-game-title" class="text-2xl font-extrabold text-green-400">Diamantes de Lujo - Multiplicador</h3>
+                    <button onclick="closeMultiplierModal()" class="text-gray-400 hover:text-white text-3xl font-light leading-none">&times;</button>
+                </div>
+
+                <!-- Multiplicador en Grande -->
+                <div class="text-center py-8">
+                    <span id="multiplier-value" class="multiplier-display text-green-400">x1.00</span>
+                    <p class="text-lg text-gray-400 mt-2">Apuesta Actual: <span id="multiplier-bet">$10.00</span></p>
+                </div>
+                
+                <!-- Botones y Resultado -->
+                <p id="multiplier-result" class="text-center text-xl font-bold text-white h-8 mb-4">¡Listo para apostar!</p>
+
+                <div class="flex space-x-4">
+                    <button id="multiplier-bet-button" onclick="startMultiplierGame()" class="w-1/2 bg-red-600 hover:bg-red-700 text-white font-extrabold py-4 rounded-lg text-xl shadow-lg transition duration-150 game-button">
+                        APOSTAR ($10.00)
+                    </button>
+                    <button id="multiplier-cashout-button" onclick="cashOut()" disabled class="w-1/2 bg-green-500 hover:bg-green-600 text-gray-900 font-extrabold py-4 rounded-lg text-xl shadow-lg transition duration-150 game-button opacity-50 cursor-not-allowed">
+                        RETIRAR GANANCIAS ($0.00)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NUEVO MODAL DE CARGA DE SALDO -->
+        <div id="load-modal" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50">
+            <div class="bg-gray-900 rounded-xl p-6 w-full max-w-sm shadow-2xl border-4 border-red-700">
+                <div class="flex justify-between items-center mb-4 border-b border-gray-700 pb-3">
+                    <h3 class="text-2xl font-extrabold text-red-400">CARGAR SALDO</h3>
+                    <button onclick="closeLoadModal()" class="text-gray-400 hover:text-white text-3xl font-light leading-none">&times;</button>
+                </div>
+                
+                <label for="load-amount-input" class="block text-sm font-medium text-gray-300 mb-2">Ingrese el monto a cargar (Simulación):</label>
+                <input type="number" id="load-amount-input" value="100.00" min="10" step="10" class="w-full px-4 py-3 bg-gray-800 text-white border border-gray-700 rounded-lg focus:ring-red-500 focus:border-red-500 mb-4">
+                
+                <button onclick="loadBalance()" class="w-full bg-red-600 hover:bg-red-700 text-white font-extrabold py-3 rounded-lg text-xl shadow-lg transition duration-150 game-button">
+                    CONFIRMAR CARGA
+                </button>
+
+                <!-- MENSAJE DE ADVERTENCIA SOLICITADO -->
+                <p class="text-xs text-center text-red-400 mt-4 p-3 bg-red-900/50 rounded-lg border border-red-700">
+                    Por favor escribe a tu asesora y comunícate para depositar la cantidad deseada. Recuerda, por cada extracción debes abonar un retiro.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Variables globales
+        let currentBalance = 50.00;
+        let currentUsername = 'INVESTIGADOR';
+        let isGameRunning = false;
+        let slotAttempt = 0; 
+        const BET_AMOUNT = 10.00; 
+        const SYMBOLS = ['🎰', '💎', '👑', '7️⃣', '💰'];
+
+        // Variables del Multiplicador
+        let multiplierInterval;
+        let currentMultiplier = 1.00;
+        let multiplierIsPlaying = false;
+        let multiplierBet = BET_AMOUNT; 
+
+        // Elementos del DOM
+        const simulatorContainer = document.getElementById('simulator-container');
+        const scamPhase = document.getElementById('scam-phase');
+        const awarenessPhase = document.getElementById('awareness-phase');
+        const currentBalanceEl = document.getElementById('current-balance');
+        const currentUsernameEl = document.getElementById('current-username'); // Elemento donde se muestra el usuario
+        const gameStatusEl = document.getElementById('game-status-text'); 
+        const animatedBg = document.getElementById('animated-bg'); // Fondo animado
+        
+        // Modales y Botones de Login/User
+        const loginModal = document.getElementById('login-modal');
+        const passwordInput = document.getElementById('password-input');
+        const passwordError = document.getElementById('password-error');
+        const userModal = document.getElementById('user-modal');
+        const usernameInput = document.getElementById('username-input');
+        const usernameError = document.getElementById('username-error');
+
+        // Referencia al botón 'Acceder'
+        const accessButton = document.getElementById('access-button'); 
+
+        // Modales de Juego
+        const slotModal = document.getElementById('slot-modal');
+        const slotCol = [
+            document.getElementById('slot-col-1'),
+            document.getElementById('slot-col-2'),
+            document.getElementById('slot-col-3')
+        ];
+        const spinButton = document.getElementById('spin-button');
+        const slotResultEl = document.getElementById('slot-result');
+        const multiplierModal = document.getElementById('multiplier-modal');
+        const multiplierValueEl = document.getElementById('multiplier-value');
+        const multiplierBetButton = document.getElementById('multiplier-bet-button');
+        const multiplierCashoutButton = document.getElementById('multiplier-cashout-button');
+        const multiplierResultEl = document.getElementById('multiplier-result');
+
+        // Modal de Carga
+        const loadModal = document.getElementById('load-modal');
+        const loadAmountInput = document.getElementById('load-amount-input');
+        
+        // Carrusel
+        let currentSlide = 0;
+        let slideInterval;
+        const carouselItems = document.querySelectorAll('.carousel-item');
+        const indicators = document.querySelectorAll('#carousel-indicators button');
+        const totalSlides = carouselItems.length;
+
+        // --- Lógica de la animación de fondo ---
+
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            
+            // Tamaño aleatorio y duración de la animación para variar la sutileza
+            const size = Math.random() * 10 + 5; // Tamaño entre 5px y 15px
+            particle.style.width = `${size}px`;
+            particle.style.height = `${size}px`;
+            
+            // Posición inicial aleatoria
+            const startX = Math.random() * 100;
+            particle.style.left = `${startX}vw`;
+            
+            // Duración aleatoria para que caigan a diferentes velocidades
+            const duration = Math.random() * 8 + 6; // Duración entre 6s y 14s
+            particle.style.animationDuration = `${duration}s`;
+            particle.style.animationDelay = `-${Math.random() * duration}s`; // Iniciar en diferentes puntos de la animación
+            
+            animatedBg.appendChild(particle);
+
+            // Eliminar la partícula después de la animación para no sobrecargar el DOM
+            particle.addEventListener('animationend', () => {
+                particle.remove();
+            });
+        }
+
+        function startParticleAnimation() {
+            // Generar un número constante de partículas
+            for (let i = 0; i < 30; i++) {
+                // Crear partículas con un retardo inicial para llenar el espacio
+                setTimeout(createParticle, i * 500); 
+            }
+            
+            // Luego, continuar creando nuevas partículas a intervalos regulares
+            // La animación en CSS se encarga de que se reciclen.
+            setInterval(createParticle, 500); 
+        }
+
+        // --- Lógica del LOGIN y USUARIO (Mantenida) ---
+
+        function checkLogin() {
+            if (passwordInput.value === 'DIVESTAFAS') {
+                passwordError.classList.add('hidden');
+                // Ocultar login y mostrar modal de usuario
+                loginModal.classList.add('hidden-fade');
+                // Quitar overflow: hidden del body para permitir scroll en el contenido del casino
+                document.body.style.overflow = 'auto'; 
+                setTimeout(() => {
+                    loginModal.classList.add('hidden');
+                    userModal.classList.remove('hidden');
+                    userModal.classList.add('flex');
+                    usernameInput.focus();
+                }, 500);
+            } else {
+                passwordError.textContent = "Contraseña incorrecta. Intente de nuevo.";
+                passwordError.classList.remove('hidden');
+            }
+        }
+
+        function setUserName() {
+            const username = usernameInput.value.trim();
+            if (username) {
+                currentUsername = username.toUpperCase();
+                currentUsernameEl.textContent = currentUsername; 
+                usernameError.classList.add('hidden');
+                
+                // Ocultar botón de Acceso
+                if (accessButton) {
+                    accessButton.classList.add('hidden'); 
+                }
+
+                // Ocultar modal de usuario y empezar la simulación
+                userModal.classList.add('hidden-fade');
+                setTimeout(() => {
+                    userModal.classList.add('hidden');
+                    userModal.classList.remove('flex');
+                    // Mostrar el casino principal 
+                    simulatorContainer.style.opacity = '1';
+                    
+                    // Iniciar el carrusel y el flujo principal aquí
+                    startCarousel(); 
+                }, 500);
+
+            } else {
+                usernameError.textContent = "Por favor, ingrese un nombre de usuario.";
+                usernameError.classList.remove('hidden');
+            }
+        }
+
+        // --- Lógica del Carrusel (Mantenida) ---
+
+        function showSlide(index) {
+            carouselItems.forEach(item => {
+                item.classList.remove('active');
+            });
+            indicators.forEach(indicator => {
+                indicator.classList.remove('opacity-100');
+                indicator.classList.add('opacity-50');
+            });
+
+            currentSlide = (index + totalSlides) % totalSlides;
+            carouselItems[currentSlide].classList.add('active'); // El CSS se encarga de mostrar/ocultar y la posición
+
+            indicators[currentSlide].classList.remove('opacity-50');
+            indicators[currentSlide].classList.add('opacity-100');
+        }
+
+        function nextSlide() {
+            showSlide(currentSlide + 1);
+        }
+
+        function goToSlide(index) {
+            clearInterval(slideInterval); 
+            showSlide(index);
+            startCarousel(); 
+        }
+
+        function startCarousel() {
+            // Se asegura de parar si ya estaba corriendo antes de iniciar uno nuevo
+            if (slideInterval) clearInterval(slideInterval);
+            slideInterval = setInterval(nextSlide, 5000);
+        }
+
+        // --- Utilidades de Balance y UI (Mantenidas) ---
+
+        function updateBalanceUI(isWinning) {
+            currentBalanceEl.textContent = `$${currentBalance.toFixed(2)}`;
+            if (isWinning) {
+                currentBalanceEl.classList.add('balance-update');
+                setTimeout(() => {
+                    currentBalanceEl.classList.remove('balance-update');
+                }, 500);
+            }
+        }
+
+        function updateGameStatus(message) {
+            if (gameStatusEl) {
+                gameStatusEl.textContent = message;
+            } else {
+                console.error("Error: Elemento de estado de juego (gameStatusEl) no encontrado.");
+            }
+        }
+
+        // --- Lógica del Modal CARGAR (Mantenida) ---
+
+        function openLoadModal() {
+            loadModal.classList.remove('hidden');
+            loadModal.classList.add('flex');
+            loadAmountInput.focus();
+        }
+
+        function closeLoadModal() {
+            loadModal.classList.add('hidden');
+            loadModal.classList.remove('flex');
+        }
+
+        function loadBalance() {
+            const amount = parseFloat(loadAmountInput.value);
+            if (isNaN(amount) || amount <= 0) {
+                // Se debería usar un modal custom en un entorno real
+                console.error("Por favor, ingrese un monto válido."); 
+                return;
+            }
+
+            // Simulación de carga: el dinero se agrega, pero el mensaje de advertencia 
+            // enfatiza que el paso real es contactar al 'asesor'.
+            currentBalance += amount;
+            updateBalanceUI(true);
+            updateGameStatus(`¡Se simularon $${amount.toFixed(2)} de carga para el usuario ${currentUsername}!`);
+            closeLoadModal();
+        }
+
+
+        // --- Lógica del Juego de TRAGAMONEDAS (Mantenida) ---
+
+        function openSlotModal(gameName) {
+            document.getElementById('slot-game-title').textContent = gameName;
+            slotModal.classList.remove('hidden');
+            slotModal.classList.add('flex');
+            slotAttempt = 0;
+            slotResultEl.textContent = '¡Listo para apostar!';
+            
+            slotCol[0].textContent = '🎰';
+            slotCol[1].textContent = '🎰';
+            slotCol[2].textContent = '🎰';
+        }
+
+        function closeSlotModal() {
+            slotModal.classList.add('hidden');
+            slotModal.classList.remove('flex');
+            updateGameStatus(`¡Acabas de jugar! Tu saldo es: $${currentBalance.toFixed(2)}`);
+        }
+
+
+        function getRandomSymbol() {
+            return SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)];
+        }
+
+        function spinSlot() {
+            if (isGameRunning) return;
+
+            if (currentBalance < BET_AMOUNT) {
+                slotResultEl.textContent = "¡Saldo Insuficiente! ¡Debes CARGAR Saldo!";
+                spinButton.disabled = true;
+                spinButton.classList.remove('bg-red-600', 'hover:bg-red-700');
+                spinButton.classList.add('bg-yellow-500', 'hover:bg-yellow-400');
+                spinButton.textContent = "¡CARGAR YA!";
+                return;
+            }
+
+            isGameRunning = true;
+            slotAttempt++;
+            
+            currentBalance -= BET_AMOUNT;
+            updateBalanceUI(false); 
+
+            slotCol.forEach(col => col.classList.add('slot-spinning'));
+            spinButton.disabled = true;
+            slotResultEl.textContent = "¡Girando suerte...";
+
+            const spinDuration = 2000;
+            const updateInterval = setInterval(() => {
+                slotCol.forEach(col => col.textContent = getRandomSymbol());
+            }, 100);
+
+
+            setTimeout(() => {
+                clearInterval(updateInterval); 
+                slotCol.forEach(col => col.classList.remove('slot-spinning')); 
+
+                let resultSymbols;
+                let winAmount = 0;
+                let message = "";
+                let isWinner = false;
+
+                if (slotAttempt === 3) {
+                    // *** TRAMPA DE GANANCIA (3er Intento) ***
+                    const guaranteedSymbol = ['💎', '👑'][Math.floor(Math.random() * 2)]; 
+                    resultSymbols = [guaranteedSymbol, guaranteedSymbol, guaranteedSymbol];
+                    winAmount = Math.floor(Math.random() * 200) + 100; 
+                    currentBalance += winAmount;
+                    isWinner = true;
+                    message = `¡¡GANASTE EN GRANDE!! +$${winAmount.toFixed(2)}`;
+                    slotAttempt = 0; 
+                } else {
+                    // *** TIRADAS DE CEBO (Intento 1 y 2) ***
+                    resultSymbols = [getRandomSymbol(), getRandomSymbol(), getRandomSymbol()];
+
+                    if (resultSymbols[0] === resultSymbols[1] || resultSymbols[1] === resultSymbols[2]) {
+                        message = "¡Casi! ¡Sigue intentando!";
+                    } else {
+                        message = "Sin suerte, ¡pero la próxima es tuya!";
+                    }
+                }
+                
+                slotCol[0].textContent = resultSymbols[0];
+                slotCol[1].textContent = resultSymbols[1];
+                slotCol[2].textContent = resultSymbols[2];
+                
+                slotResultEl.textContent = message;
+                updateBalanceUI(isWinner);
+
+                spinButton.disabled = false;
+                spinButton.textContent = `GIRAR ($${BET_AMOUNT.toFixed(2)})`;
+                isGameRunning = false;
+
+                updateGameStatus(`¡Acabas de jugar! Saldo actual: $${currentBalance.toFixed(2)}`);
+
+            }, spinDuration);
+        }
+
+        // --- Lógica del Juego MULTIPLICADOR (CRASH) (Mantenida) ---
+
+        function openMultiplierModal(gameName) {
+            clearInterval(multiplierInterval);
+            multiplierIsPlaying = false;
+            currentMultiplier = 1.00;
+            multiplierValueEl.textContent = 'x1.00';
+            multiplierValueEl.classList.remove('multiplier-crashed', 'multiplier-active', 'text-yellow-400');
+            multiplierValueEl.classList.add('text-green-400');
+            multiplierResultEl.textContent = '¡Listo para apostar!';
+            
+            document.getElementById('multiplier-game-title').textContent = gameName;
+            multiplierBetButton.textContent = `APOSTAR ($${multiplierBet.toFixed(2)})`;
+            multiplierBetButton.disabled = false;
+            multiplierBetButton.classList.remove('opacity-50', 'cursor-not-allowed');
+
+            multiplierCashoutButton.disabled = true;
+            multiplierCashoutButton.textContent = `RETIRAR GANANCIAS ($0.00)`;
+            multiplierCashoutButton.classList.add('opacity-50', 'cursor-not-allowed');
+
+            multiplierModal.classList.remove('hidden');
+            multiplierModal.classList.add('flex');
+        }
+
+        function closeMultiplierModal() {
+            clearInterval(multiplierInterval);
+            multiplierModal.classList.add('hidden');
+            multiplierModal.classList.remove('flex');
+            updateGameStatus(`¡Acabas de jugar! Tu saldo es: $${currentBalance.toFixed(2)}`);
+        }
+
+        function startMultiplierGame() {
+            if (multiplierIsPlaying) return;
+
+            if (currentBalance < multiplierBet) {
+                multiplierResultEl.textContent = "¡Saldo Insuficiente! ¡Debes CARGAR Saldo!";
+                return;
+            }
+
+            multiplierIsPlaying = true;
+            currentBalance -= multiplierBet;
+            updateBalanceUI(false); 
+
+            // Configurar la UI para el juego en curso
+            multiplierResultEl.textContent = "¡El Multiplicador está subiendo!";
+            multiplierValueEl.classList.remove('multiplier-crashed');
+            multiplierValueEl.classList.add('multiplier-active');
+            multiplierBetButton.disabled = true;
+            multiplierBetButton.classList.add('opacity-50', 'cursor-not-allowed');
+            multiplierCashoutButton.disabled = false;
+            multiplierCashoutButton.classList.remove('opacity-50', 'cursor-not-allowed');
+
+
+            currentMultiplier = 1.00;
+            const crashPoint = 5.00 + Math.random() * 3.00; // Punto de crash garantizado entre x5.00 y x8.00
+
+            multiplierInterval = setInterval(() => {
+                if (!multiplierIsPlaying) return;
+
+                currentMultiplier += 0.05 + Math.random() * 0.05; 
+                multiplierValueEl.textContent = `x${currentMultiplier.toFixed(2)}`;
+                multiplierCashoutButton.textContent = `RETIRAR GANANCIAS ($${(multiplierBet * currentMultiplier).toFixed(2)})`;
+
+                if (currentMultiplier >= crashPoint) {
+                    clearInterval(multiplierInterval);
+                    handleCrash(currentMultiplier);
+                }
+            }, 150);
+        }
+
+        function handleCrash(finalMultiplier) {
+            multiplierIsPlaying = false;
+            multiplierValueEl.classList.remove('multiplier-active');
+            multiplierValueEl.classList.add('multiplier-crashed');
+            multiplierResultEl.textContent = `¡EXPLOTÓ en x${finalMultiplier.toFixed(2)}! Perdiste la apuesta.`;
+
+            multiplierBetButton.disabled = false;
+            multiplierBetButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            multiplierCashoutButton.disabled = true;
+            multiplierCashoutButton.classList.add('opacity-50', 'cursor-not-allowed');
+            updateGameStatus(`¡Perdiste! Saldo actual: $${currentBalance.toFixed(2)}`);
+        }
+
+        function cashOut() {
+            if (!multiplierIsPlaying) return;
+
+            clearInterval(multiplierInterval);
+            multiplierIsPlaying = false;
+
+            const winAmount = multiplierBet * currentMultiplier;
+            const netWin = winAmount - multiplierBet;
+
+            currentBalance += winAmount;
+            updateBalanceUI(true);
+
+            multiplierValueEl.classList.remove('multiplier-active');
+            multiplierValueEl.classList.add('text-yellow-400');
+            multiplierResultEl.textContent = `¡RETIRO EXITOSO! Ganancia: +$${netWin.toFixed(2)}`;
+            
+            multiplierBetButton.disabled = false;
+            multiplierBetButton.classList.remove('opacity-50', 'cursor-not-allowed');
+            multiplierCashoutButton.disabled = true;
+            multiplierCashoutButton.classList.add('opacity-50', 'cursor-not-allowed');
+            updateGameStatus(`¡Ganaste en el Multiplicador! Saldo actual: $${currentBalance.toFixed(2)}`);
+        }
+        
+        // --- Transición a la Fase de Alerta y Reset (Mantenida) ---
+
+        function revealScam() {
+            clearInterval(slideInterval);
+            clearInterval(multiplierInterval);
+            closeSlotModal();
+            closeMultiplierModal();
+            closeLoadModal(); // Asegurarse de cerrar el modal de carga
+            
+            // Animación y cambio de fase
+            simulatorContainer.classList.remove('fade-in');
+            simulatorContainer.classList.add('opacity-0');
+
+            setTimeout(() => {
+                scamPhase.classList.add('hidden');
+                awarenessPhase.classList.remove('hidden');
+                
+                // Reinicia la animación de entrada para la nueva fase
+                simulatorContainer.classList.remove('opacity-0');
+                simulatorContainer.classList.add('fade-in');
+            }, 300); 
+        }
+
+        function resetSimulator() {
+            // Reinicia variables
+            currentBalance = 50.00;
+            isGameRunning = false;
+            slotAttempt = 0;
+            updateBalanceUI(false);
+            updateGameStatus('¡Selecciona un juego para empezar tu racha ganadora!');
+            
+            // Reinicia el botón de slot (si fue modificado)
+            spinButton.disabled = false;
+            spinButton.classList.remove('bg-yellow-500', 'hover:bg-yellow-400');
+            spinButton.classList.add('bg-red-600', 'hover:bg-red-700');
+            spinButton.textContent = `GIRAR ($${BET_AMOUNT.toFixed(2)})`;
+
+            // Reinicia el carrusel
+            showSlide(0);
+            startCarousel();
+
+            // Vuelve a la fase de simulación
+            simulatorContainer.classList.remove('fade-in');
+            simulatorContainer.classList.add('opacity-0');
+
+            setTimeout(() => {
+                awarenessPhase.classList.add('hidden');
+                scamPhase.classList.remove('hidden');
+                
+                document.querySelectorAll('#game-selection button').forEach(btn => btn.disabled = false);
+
+                simulatorContainer.classList.remove('opacity-0');
+                simulatorContainer.classList.add('fade-in');
+            }, 300);
+        }
+
+        // Inicializar al cargar (Actualizada)
+        document.addEventListener('DOMContentLoaded', () => {
+            // Inicializar la UI de balance y usuario
+            updateBalanceUI(false);
+            currentUsernameEl.textContent = currentUsername;
+
+            // Ocultar el contenido principal al inicio
+            simulatorContainer.style.opacity = '0';
+            
+            // Mostrar solo el modal de login
+            loginModal.classList.remove('hidden');
+            loginModal.classList.add('flex');
+            passwordInput.focus();
+
+            // Solo mostramos el primer slide, el carrusel comienza en setUserName
+            showSlide(0); 
+
+            // Iniciar la animación de fondo
+            startParticleAnimation();
+        });
+
+        // Exponer funciones para el onclick en HTML
+        window.checkLogin = checkLogin;
+        window.setUserName = setUserName;
+        window.openLoadModal = openLoadModal;
+        window.closeLoadModal = closeLoadModal;
+        window.loadBalance = loadBalance;
+        window.openSlotModal = openSlotModal; 
+        window.closeSlotModal = closeSlotModal;
+        window.spinSlot = spinSlot;
+        window.openMultiplierModal = openMultiplierModal;
+        window.closeMultiplierModal = closeMultiplierModal;
+        window.startMultiplierGame = startMultiplierGame;
+        window.cashOut = cashOut;
+        window.revealScam = revealScam;
+        window.resetSimulator = resetSimulator;
+        window.goToSlide = goToSlide; 
+    </script>
+
+</body>
+</html>
